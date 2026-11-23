@@ -23,16 +23,35 @@
     <h1>Αίθουσες μελέτης</h1>
     <p class="intro">Επιλέξτε ημερομηνία και δείτε ποιες αίθουσες είναι ελεύθερες. Πατήστε σε μια ελεύθερη ώρα για να συνεχίσετε στην κράτηση.</p>
 
-    <form id="filters" class="filters" aria-labelledby="filters-title">
+    <div class="figure-row">
+      <figure>
+        <img src="data:image/svg+xml;charset=utf-8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='160' viewBox='0 0 320 160'><rect width='320' height='160' fill='%23cfe0ff'/><rect x='215' y='18' width='70' height='50' fill='%23ffffff' stroke='%230b2e6b' stroke-width='3'/><line x1='250' y1='18' x2='250' y2='68' stroke='%230b2e6b' stroke-width='3'/><rect x='130' y='58' width='60' height='27' rx='3' fill='%23ffffff' stroke='%230b2e6b' stroke-width='3'/><rect x='80' y='85' width='160' height='14' rx='3' fill='%230b2e6b'/><rect x='92' y='99' width='8' height='40' fill='%230b2e6b'/><rect x='220' y='99' width='8' height='40' fill='%230b2e6b'/><circle cx='60' cy='105' r='14' fill='%230b2e6b'/><circle cx='260' cy='105' r='14' fill='%230b2e6b'/></svg>"
+             width="320" height="160"
+             alt="Σχέδιο αίθουσας μελέτης με τραπέζι, φορητό υπολογιστή, δύο καρέκλες και παράθυρο">
+        <figcaption>Ήσυχες αίθουσες για ατομική ή ομαδική μελέτη.</figcaption>
+      </figure>
+      <figure>
+        <img src="data:image/svg+xml;charset=utf-8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='160' viewBox='0 0 320 160'><rect width='320' height='160' fill='%23ffe9c2'/><rect x='40' y='25' width='140' height='110' rx='8' fill='%23ffffff' stroke='%230b2e6b' stroke-width='4'/><rect x='40' y='25' width='140' height='28' fill='%230b2e6b'/><line x1='55' y1='75' x2='165' y2='75' stroke='%23cfe0ff' stroke-width='14' stroke-dasharray='18 10'/><line x1='55' y1='97' x2='165' y2='97' stroke='%23cfe0ff' stroke-width='14' stroke-dasharray='18 10'/><line x1='55' y1='119' x2='165' y2='119' stroke='%23cfe0ff' stroke-width='14' stroke-dasharray='18 10'/><circle cx='235' cy='85' r='42' fill='%23ffffff' stroke='%230b2e6b' stroke-width='4'/><line x1='235' y1='85' x2='235' y2='58' stroke='%230b2e6b' stroke-width='4' stroke-linecap='round'/><line x1='235' y1='85' x2='255' y2='95' stroke='%230b2e6b' stroke-width='4' stroke-linecap='round'/></svg>"
+             width="320" height="160"
+             alt="Σχέδιο ημερολογίου και ρολογιού που συμβολίζουν την επιλογή ημέρας και ώρας">
+        <figcaption>Δείτε τις ελεύθερες ώρες κάθε ημέρας.</figcaption>
+      </figure>
+    </div>
+
+    <form id="filters" class="filters" aria-labelledby="filters-title" novalidate>
       <h2 id="filters-title">Φίλτρα αναζήτησης</h2>
+      <p class="form-note">Τα πεδία με την ένδειξη «υποχρεωτικό» πρέπει να συμπληρωθούν. Τα αποτελέσματα ενημερώνονται αυτόματα όταν αλλάζετε ένα φίλτρο.</p>
 
       <div class="field">
-        <label for="f-date">Ημερομηνία</label>
-        <input type="date" id="f-date" name="date" required>
+        <label for="f-date">Ημερομηνία (υποχρεωτικό)</label>
+        <input type="date" id="f-date" name="date" required aria-required="true"
+               aria-describedby="date-hint date-error" aria-invalid="false">
+        <span id="date-hint" class="hint">Επιλέξτε σημερινή ή μελλοντική ημερομηνία.</span>
+        <p id="date-error" class="error-msg" role="alert" hidden></p>
       </div>
 
       <div class="field">
-        <label for="f-capacity">Ελάχιστη χωρητικότητα</label>
+        <label for="f-capacity">Ελάχιστη χωρητικότητα (προαιρετικό)</label>
         <select id="f-capacity" name="capacity">
           <option value="1">Οποιαδήποτε</option>
           <option value="2">2 άτομα και πάνω</option>
@@ -44,14 +63,15 @@
 
       <div class="field field-check">
         <input type="checkbox" id="f-power" name="power">
-        <label for="f-power">Μόνο αίθουσες με πρίζες</label>
+        <label for="f-power">Μόνο αίθουσες με πρίζες (προαιρετικό)</label>
       </div>
 
       <button type="submit" class="btn">Εμφάνιση αιθουσών</button>
     </form>
 
+    <h2 id="results-title" class="results-title">Διαθέσιμες αίθουσες</h2>
     <p id="result-count" class="result-count" role="status" aria-live="polite"></p>
-    <ul id="rooms-list" class="rooms-list"></ul>
+    <ul id="rooms-list" class="rooms-list" aria-labelledby="results-title"></ul>
   </main>
 
   <footer class="site-footer">

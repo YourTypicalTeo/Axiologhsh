@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Νέα κράτηση – Αίθουσες Μελέτης – Βιβλιοθήκη Πανεπιστημίου</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Μετάβαση στο κυρίως περιεχόμενο</a>
+
+  <header class="site-header">
+    <p class="site-title">Βιβλιοθήκη Πανεπιστημίου</p>
+    <nav aria-label="Κύρια πλοήγηση">
+      <ul class="nav-list">
+        <li><a href="index.html">Αίθουσες</a></li>
+        <li><a href="kratisi.html" aria-current="page">Νέα κράτηση</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <h1>Νέα κράτηση αίθουσας</h1>
+    <p class="intro">Συμπληρώστε τα στοιχεία για να κάνετε κράτηση. Η μέγιστη διάρκεια είναι 2 ώρες και το μέγιστο πλήθος ατόμων 10, ανάλογα με την αίθουσα.</p>
+
+    <div class="figure-row">
+      <figure>
+        <img src="data:image/svg+xml;charset=utf-8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='160' viewBox='0 0 320 160'><rect width='320' height='160' fill='%23cfe0ff'/><rect x='215' y='18' width='70' height='50' fill='%23ffffff' stroke='%230b2e6b' stroke-width='3'/><line x1='250' y1='18' x2='250' y2='68' stroke='%230b2e6b' stroke-width='3'/><rect x='130' y='58' width='60' height='27' rx='3' fill='%23ffffff' stroke='%230b2e6b' stroke-width='3'/><rect x='80' y='85' width='160' height='14' rx='3' fill='%230b2e6b'/><rect x='92' y='99' width='8' height='40' fill='%230b2e6b'/><rect x='220' y='99' width='8' height='40' fill='%230b2e6b'/><circle cx='60' cy='105' r='14' fill='%230b2e6b'/><circle cx='260' cy='105' r='14' fill='%230b2e6b'/></svg>"
+             width="320" height="160"
+             alt="Σχέδιο αίθουσας μελέτης με τραπέζι, φορητό υπολογιστή, δύο καρέκλες και παράθυρο">
+        <figcaption>Η αίθουσα που θα επιλέξετε έχει τραπέζι και καθίσματα για την ομάδα σας.</figcaption>
+      </figure>
+      <figure>
+        <img src="data:image/svg+xml;charset=utf-8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='160' viewBox='0 0 320 160'><rect width='320' height='160' fill='%23ffe9c2'/><rect x='40' y='25' width='140' height='110' rx='8' fill='%23ffffff' stroke='%230b2e6b' stroke-width='4'/><rect x='40' y='25' width='140' height='28' fill='%230b2e6b'/><line x1='55' y1='75' x2='165' y2='75' stroke='%23cfe0ff' stroke-width='14' stroke-dasharray='18 10'/><line x1='55' y1='97' x2='165' y2='97' stroke='%23cfe0ff' stroke-width='14' stroke-dasharray='18 10'/><line x1='55' y1='119' x2='165' y2='119' stroke='%23cfe0ff' stroke-width='14' stroke-dasharray='18 10'/><circle cx='235' cy='85' r='42' fill='%23ffffff' stroke='%230b2e6b' stroke-width='4'/><line x1='235' y1='85' x2='235' y2='58' stroke='%230b2e6b' stroke-width='4' stroke-linecap='round'/><line x1='235' y1='85' x2='255' y2='95' stroke='%230b2e6b' stroke-width='4' stroke-linecap='round'/></svg>"
+             width="320" height="160"
+             alt="Σχέδιο ημερολογίου και ρολογιού που συμβολίζουν την επιλογή ημέρας και ώρας">
+        <figcaption>Επιλέξτε ημέρα και ώρα έναρξης από τις ελεύθερες.</figcaption>
+      </figure>
+    </div>
+
+    <div id="error-summary" class="error-summary" role="alert" tabindex="-1" aria-labelledby="error-summary-title" hidden>
+      <h2 id="error-summary-title">Υπάρχουν σφάλματα στη φόρμα</h2>
+      <p>Διορθώστε τα παρακάτω πεδία και ξαναπροσπαθήστε:</p>
+      <ul id="error-list"></ul>
+    </div>
+
+    <form id="booking-form" class="booking-form" novalidate aria-labelledby="form-title">
+      <h2 id="form-title">Στοιχεία κράτησης</h2>
+      <p class="form-note">Όλα τα πεδία είναι υποχρεωτικά και σημειώνονται με την ένδειξη «υποχρεωτικό».</p>
+
+      <fieldset>
+        <legend>Αίθουσα και χρόνος</legend>
+
+        <div class="field">
+          <label for="b-room">Αίθουσα (υποχρεωτικό)</label>
+          <select id="b-room" name="room" required aria-required="true"
+                  aria-describedby="e-room" aria-invalid="false"></select>
+          <p id="e-room" class="error-msg" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="b-date">Ημερομηνία (υποχρεωτικό)</label>
+          <input type="date" id="b-date" name="date" required aria-required="true"
+                 aria-describedby="h-date e-date" aria-invalid="false">
+          <span id="h-date" class="hint">Σημερινή ή μελλοντική ημερομηνία.</span>
+          <p id="e-date" class="error-msg" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="b-time">Ώρα έναρξης (υποχρεωτικό)</label>
+          <select id="b-time" name="time" required aria-required="true"
+                  aria-describedby="h-time e-time" aria-invalid="false"></select>
+          <span id="h-time" class="hint">Επιλέξτε πρώτα αίθουσα και ημερομηνία. Οι κατειλημμένες ώρες φαίνονται στη λίστα και δεν μπορούν να επιλεγούν.</span>
+          <p id="e-time" class="error-msg" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="b-duration">Διάρκεια (υποχρεωτικό)</label>
+          <select id="b-duration" name="duration" required aria-required="true"
+                  aria-describedby="h-duration e-duration" aria-invalid="false">
+            <option value="">Επιλέξτε διάρκεια</option>
+            <option value="1">1 ώρα</option>
+            <option value="2">2 ώρες</option>
+          </select>
+          <span id="h-duration" class="hint">Μέγιστη διάρκεια: 2 ώρες.</span>
+          <p id="e-duration" class="error-msg" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="b-people">Αριθμός ατόμων (υποχρεωτικό)</label>
+          <input type="number" id="b-people" name="people" min="1" max="10" inputmode="numeric"
+                 required aria-required="true"
+                 aria-describedby="h-people e-people" aria-invalid="false">
+          <span id="h-people" class="hint">Από 1 έως 10 άτομα, ανάλογα με την αίθουσα.</span>
+          <p id="e-people" class="error-msg" hidden></p>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Στοιχεία φοιτητή/τριας</legend>
+
+        <div class="field">
+          <label for="b-name">Ονοματεπώνυμο (υποχρεωτικό)</label>
+          <input type="text" id="b-name" name="name" autocomplete="name"
+                 required aria-required="true"
+                 aria-describedby="h-name e-name" aria-invalid="false">
+          <span id="h-name" class="hint">Όνομα και επώνυμο, π.χ. Μαρία Παπαδοπούλου.</span>
+          <p id="e-name" class="error-msg" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="b-email">Ακαδημαϊκό email (υποχρεωτικό)</label>
+          <input type="email" id="b-email" name="email" autocomplete="email"
+                 required aria-required="true"
+                 aria-describedby="h-email e-email" aria-invalid="false">
+          <span id="h-email" class="hint">Πρέπει να τελειώνει σε .edu.gr, π.χ. onoma@uni.edu.gr.</span>
+          <p id="e-email" class="error-msg" hidden></p>
+        </div>
+
+        <div class="rules-box">
+          <h3>Κανονισμός χρήσης των αιθουσών</h3>
+          <ul>
+            <li>Η κράτηση ακυρώνεται αν δεν εμφανιστείτε μέσα σε 15 λεπτά από την ώρα έναρξης.</li>
+            <li>Η μέγιστη διάρκεια μιας κράτησης είναι 2 ώρες.</li>
+            <li>Απαγορεύονται το φαγητό και η δυνατή μουσική ή συζήτηση.</li>
+            <li>Αφήνετε την αίθουσα καθαρή και τα έπιπλα στη θέση τους.</li>
+          </ul>
+        </div>
+
+        <div class="field field-wide">
+          <div class="check-row">
+            <input type="checkbox" id="b-rules" name="rules" required aria-required="true"
+                   aria-describedby="e-rules" aria-invalid="false">
+            <label for="b-rules">Διάβασα και αποδέχομαι τον κανονισμό χρήσης των αιθουσών (υποχρεωτικό)</label>
+          </div>
+          <p id="e-rules" class="error-msg" hidden></p>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button type="submit" class="btn">Ολοκλήρωση κράτησης</button>
+        <a class="btn btn-secondary" href="index.html">Ακύρωση και επιστροφή στις αίθουσες</a>
+      </div>
+    </form>
+
+    <section id="confirmation" class="confirmation" aria-labelledby="confirmation-title" hidden>
+      <h2 id="confirmation-title" tabindex="-1">Η κράτηση καταχωρήθηκε</h2>
+      <p>Κωδικός κράτησης: <strong id="c-code"></strong></p>
+      <dl id="c-details" class="details"></dl>
+      <p>Αυτή είναι επίδειξη για εκπαιδευτική χρήση: τα στοιχεία δεν στάλθηκαν και δεν αποθηκεύτηκαν πουθενά.</p>
+      <div class="actions">
+        <button type="button" id="new-booking" class="btn">Νέα κράτηση</button>
+        <a class="btn btn-secondary" href="index.html">Επιστροφή στις αίθουσες</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Ωράριο λειτουργίας: Δευτέρα–Παρασκευή 08:00–21:00, Σάββατο 09:00–15:00.</p>
+    <p>Επικοινωνία: biblio@example.edu.gr · 210 000 0000 (ψεύτικα στοιχεία για εκπαιδευτική χρήση)</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
