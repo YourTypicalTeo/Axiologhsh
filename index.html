@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Αίθουσες Μελέτης – Βιβλιοθήκη Πανεπιστημίου</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Μετάβαση στο κυρίως περιεχόμενο</a>
+
+  <header class="site-header">
+    <p class="site-title">Βιβλιοθήκη Πανεπιστημίου</p>
+    <nav aria-label="Κύρια πλοήγηση">
+      <ul class="nav-list">
+        <li><a href="index.html" aria-current="page">Αίθουσες</a></li>
+        <li><a href="kratisi.html">Νέα κράτηση</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <h1>Αίθουσες μελέτης</h1>
+    <p class="intro">Επιλέξτε ημερομηνία και δείτε ποιες αίθουσες είναι ελεύθερες. Πατήστε σε μια ελεύθερη ώρα για να συνεχίσετε στην κράτηση.</p>
+
+    <form id="filters" class="filters" aria-labelledby="filters-title">
+      <h2 id="filters-title">Φίλτρα αναζήτησης</h2>
+
+      <div class="field">
+        <label for="f-date">Ημερομηνία</label>
+        <input type="date" id="f-date" name="date" required>
+      </div>
+
+      <div class="field">
+        <label for="f-capacity">Ελάχιστη χωρητικότητα</label>
+        <select id="f-capacity" name="capacity">
+          <option value="1">Οποιαδήποτε</option>
+          <option value="2">2 άτομα και πάνω</option>
+          <option value="4">4 άτομα και πάνω</option>
+          <option value="6">6 άτομα και πάνω</option>
+          <option value="10">10 άτομα και πάνω</option>
+        </select>
+      </div>
+
+      <div class="field field-check">
+        <input type="checkbox" id="f-power" name="power">
+        <label for="f-power">Μόνο αίθουσες με πρίζες</label>
+      </div>
+
+      <button type="submit" class="btn">Εμφάνιση αιθουσών</button>
+    </form>
+
+    <p id="result-count" class="result-count" role="status" aria-live="polite"></p>
+    <ul id="rooms-list" class="rooms-list"></ul>
+  </main>
+
+  <footer class="site-footer">
+    <p>Ωράριο λειτουργίας: Δευτέρα–Παρασκευή 08:00–21:00, Σάββατο 09:00–15:00.</p>
+    <p>Επικοινωνία: biblio@example.edu.gr · 210 000 0000 (ψεύτικα στοιχεία για εκπαιδευτική χρήση)</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
