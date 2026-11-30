@@ -11,7 +11,9 @@ var ROOMS = [
   { id: "C1", name: "Αίθουσα Ιπποκράτης", floor: "2ος όροφος", capacity: 10,
     amenities: ["Wi-Fi", "Πρίζες", "Προβολέας", "Λευκοπίνακας"], power: true, color: "#d6f1f3" },
   { id: "C2", name: "Αίθουσα Θαλής", floor: "2ος όροφος", capacity: 4,
-    amenities: ["Wi-Fi", "Ησυχία"], power: false, color: "#ffd9d9" }
+    amenities: ["Wi-Fi", "Ησυχία"], power: false, color: "#ffd9d9" },
+      { id: "C3", name: "Αίθουσα Skibidi", floor: "undergrund", capacity: 5,
+    amenities: ["Wi-Fi", "Ησυχία", "Πρίζες"], power: false, color: "#ffd9d9" }
 ];
 
 var HOURS = ["09:00", "11:00", "13:00", "15:00", "17:00", "19:00"];
