@@ -1,4 +1,4 @@
-// Ψεύτικα δεδομένα για εκπαιδευτική χρήση. Δεν υπάρχει σύνδεση με server.
+// Προεπιλεγμένα δεδομένα (χρησιμοποιούνται και ως εφεδρεία σε λειτουργία επίδειξης χωρίς server).
 var ROOMS = [
   { id: "A1", name: "Αίθουσα Αριστοτέλης", floor: "Ισόγειο", capacity: 4,
     amenities: ["Wi-Fi", "Πρίζες", "Πρόσβαση ΑμεΑ"], power: true, color: "#cfe0ff" },
@@ -12,16 +12,16 @@ var ROOMS = [
     amenities: ["Wi-Fi", "Πρίζες", "Προβολέας", "Λευκοπίνακας"], power: true, color: "#d6f1f3" },
   { id: "C2", name: "Αίθουσα Θαλής", floor: "2ος όροφος", capacity: 4,
     amenities: ["Wi-Fi", "Ησυχία"], power: false, color: "#ffd9d9" },
-      { id: "C3", name: "Αίθουσα Skibidi", floor: "undergrund", capacity: 5,
+  { id: "C3", name: "Αίθουσα Αριστοτέλης", floor: "undergrund", capacity: 5,
     amenities: ["Wi-Fi", "Ησυχία", "Πρίζες"], power: false, color: "#ffd9d9" }
 ];
 
 var HOURS = ["09:00", "11:00", "13:00", "15:00", "17:00", "19:00"];
 var DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+var demoMode = false;
 
-// Ψεύτικη κατάληψη: καθορίζεται από την ημερομηνία και την αίθουσα,
-// ώστε να αλλάζει όταν αλλάζει η ημέρα.
-function isBusy(room, dateStr, hourIndex) {
+// Ψεύτικη κατάληψη για λειτουργία επίδειξης (όταν δεν απαντά ο server)
+function isBusyFake(room, dateStr, hourIndex) {
   var day = Number(dateStr.slice(8, 10));
   var roomNum = room.id.charCodeAt(0) + Number(room.id.slice(1));
   return (day + roomNum + hourIndex) % 3 === 0;
@@ -34,18 +34,44 @@ function getRoomById(id) {
   return null;
 }
 
-// Κατάσταση μιας ώρας: "past" (έχει περάσει), "busy" (κατειλημμένη) ή "" (ελεύθερη).
-// Η αίθουσα μπορεί να είναι null: τότε ελέγχεται μόνο αν η ώρα έχει περάσει.
-function slotStatus(room, dateStr, hourIndex) {
-  if (dateStr === todayString()) {
-    var now = new Date();
-    var p = HOURS[hourIndex].split(":");
-    if (Number(p[0]) * 60 + Number(p[1]) < now.getHours() * 60 + now.getMinutes()) {
-      return "past";
-    }
+function isPastHour(dateStr, hourIndex) {
+  if (dateStr !== todayString()) { return false; }
+  var now = new Date();
+  var p = HOURS[hourIndex].split(":");
+  return Number(p[0]) * 60 + Number(p[1]) < now.getHours() * 60 + now.getMinutes();
+}
+
+// Κατάσταση μιας ώρας: "past" (έχει περάσει), "busy" (γεμάτη) ή "" (ελεύθερη).
+// slotInfo μπορεί να είναι { free: boolean, remaining: number } από το API ή null σε demo.
+function slotStatus(room, dateStr, hourIndex, slotInfo) {
+  if (isPastHour(dateStr, hourIndex)) {
+    return "past";
   }
-  if (room && isBusy(room, dateStr, hourIndex)) { return "busy"; }
+  if (slotInfo && typeof slotInfo.free === "boolean") {
+    return slotInfo.free ? "" : "busy";
+  }
+  if (room && isBusyFake(room, dateStr, hourIndex)) { return "busy"; }
   return "";
+}
+
+// Εμφανίζει ειδοποίηση όταν δεν υπάρχει σύνδεση με τον server (π.χ. GitHub Pages)
+function setDemoNotice(active) {
+  demoMode = active;
+  var main = document.querySelector("main") || document.body;
+  var notice = document.getElementById("demo-notice");
+  if (!active) {
+    if (notice) { notice.hidden = true; }
+    return;
+  }
+  if (!notice) {
+    notice = document.createElement("p");
+    notice.id = "demo-notice";
+    notice.setAttribute("role", "status");
+    notice.style.cssText = "background:#fff4cc;border:1px solid #b58900;color:#222;padding:0.75rem 1rem;border-radius:6px;margin-bottom:1rem;";
+    main.insertBefore(notice, main.firstChild);
+  }
+  notice.textContent = "Λειτουργία επίδειξης: δεν βρέθηκε ενεργός server, εμφανίζονται τοπικά δεδομένα.";
+  notice.hidden = false;
 }
 
 function roomImage(room) {
@@ -76,7 +102,6 @@ function todayString() {
 
 /* ============ Σελίδα 1: λίστα αιθουσών ============ */
 
-// Έλεγχος του πεδίου ημερομηνίας των φίλτρων. Επιστρέφει true αν είναι έγκυρο.
 function validateDate() {
   var input = document.getElementById("f-date");
   var error = document.getElementById("date-error");
@@ -101,20 +126,25 @@ function validateDate() {
   return true;
 }
 
-function createRoomCard(room, dateStr) {
+// slotsByHour: πίνακας με { free, remaining } ανά ώρα (από το API) ή null σε λειτουργία επίδειξης
+function createRoomCard(room, dateStr, slotsByHour) {
   var li = document.createElement("li");
   li.className = "room-card";
 
   var slotsHtml = HOURS.map(function (hour, i) {
-    if (isBusy(room, dateStr, i)) {
-      return '<li><span class="slot">' + hour + "<small>κατειλημμένη</small></span></li>";
+    var info = slotsByHour ? slotsByHour[i] : null;
+    var isFree = info ? info.free : !isBusyFake(room, dateStr, i);
+    if (!isFree) {
+      return '<li><span class="slot">' + hour + "<small>γεμάτη</small></span></li>";
     }
     var href = "kratisi.html?room=" + encodeURIComponent(room.id) +
       "&date=" + encodeURIComponent(dateStr) + "&time=" + encodeURIComponent(hour);
-    // Το ορατό κείμενο («09:00 ελεύθερη») περιέχεται ολόκληρο στο όνομα του συνδέσμου (WCAG 2.5.3).
+    var labelText = (info && typeof info.remaining === "number")
+      ? info.remaining + "/" + room.capacity + " θέσεις"
+      : "ελεύθερη";
     return '<li><a class="slot" href="' + href + '">' +
       '<span class="visually-hidden">Κράτηση ' + room.name + ", </span>" +
-      hour + " <small>ελεύθερη</small></a></li>";
+      hour + " <small>" + labelText + "</small></a></li>";
   }).join("");
 
   var amenitiesHtml = room.amenities.map(function (a) { return "<li>" + a + "</li>"; }).join("");
@@ -134,10 +164,31 @@ function createRoomCard(room, dateStr) {
   return li;
 }
 
-function renderRooms() {
-  var dateInput = document.getElementById("f-date");
+function renderRoomsList(roomsData, dateStr, availabilityMap) {
   var capacity = Number(document.getElementById("f-capacity").value);
   var powerOnly = document.getElementById("f-power").checked;
+  var list = document.getElementById("rooms-list");
+  var count = document.getElementById("result-count");
+
+  var found = roomsData.filter(function (r) {
+    return r.capacity >= capacity && (!powerOnly || r.power);
+  });
+
+  list.innerHTML = "";
+  found.forEach(function (room) {
+    var slotsByHour = availabilityMap ? availabilityMap[room.id] : null;
+    list.appendChild(createRoomCard(room, dateStr, slotsByHour));
+  });
+
+  if (found.length === 0) {
+    count.textContent = "Δεν βρέθηκαν αίθουσες με αυτά τα κριτήρια. Δοκιμάστε μικρότερη χωρητικότητα.";
+  } else {
+    count.textContent = "Βρέθηκαν " + found.length + " αίθουσες για " + formatDate(dateStr) + ".";
+  }
+}
+
+function renderRooms() {
+  var dateInput = document.getElementById("f-date");
   var list = document.getElementById("rooms-list");
   var count = document.getElementById("result-count");
 
@@ -147,20 +198,45 @@ function renderRooms() {
     return false;
   }
 
-  var found = ROOMS.filter(function (r) {
-    return r.capacity >= capacity && (!powerOnly || r.power);
+  var dateStr = dateInput.value;
+  count.textContent = "Φόρτωση διαθεσιμότητας...";
+
+  var requests = HOURS.map(function (hour) {
+    var url = "/api/rooms?date=" + encodeURIComponent(dateStr) + "&time=" + encodeURIComponent(hour);
+    return fetch(url).then(function (res) {
+      if (!res.ok) { throw new Error("HTTP " + res.status); }
+      return res.json();
+    });
   });
 
-  list.innerHTML = "";
-  found.forEach(function (room) {
-    list.appendChild(createRoomCard(room, dateInput.value));
-  });
+  Promise.all(requests)
+    .then(function (hourlyResults) {
+      setDemoNotice(false);
+      var baseRooms = hourlyResults[0];
+      ROOMS = baseRooms.map(function (r) {
+        var copy = Object.assign({}, r);
+        delete copy.free;
+        delete copy.remaining;
+        return copy;
+      });
 
-  if (found.length === 0) {
-    count.textContent = "Δεν βρέθηκαν αίθουσες με αυτά τα κριτήρια. Δοκιμάστε μικρότερη χωρητικότητα.";
-  } else {
-    count.textContent = "Βρέθηκαν " + found.length + " αίθουσες για " + formatDate(dateInput.value) + ".";
-  }
+      var availabilityMap = {};
+      ROOMS.forEach(function (room) {
+        availabilityMap[room.id] = HOURS.map(function (_, hourIdx) {
+          var match = hourlyResults[hourIdx].find(function (item) { return item.id === room.id; });
+          if (!match) { return { free: true, remaining: room.capacity }; }
+          var rem = (typeof match.remaining === "number") ? match.remaining : (match.free ? room.capacity : 0);
+          return { free: Boolean(match.free), remaining: rem };
+        });
+      });
+
+      renderRoomsList(ROOMS, dateStr, availabilityMap);
+    })
+    .catch(function () {
+      setDemoNotice(true);
+      renderRoomsList(ROOMS, dateStr, null);
+    });
+
   return true;
 }
 
@@ -173,10 +249,10 @@ function initRoomsPage() {
   dateInput.value = todayString();
 
   form.addEventListener("submit", function (e) {
-    e.preventDefault(); // Δεν στέλνεται τίποτα πουθενά
+    e.preventDefault();
     var ok = renderRooms();
     if (!ok) {
-      dateInput.focus(); // Το focus πηγαίνει στο πεδίο με το σφάλμα
+      dateInput.focus();
     }
   });
   form.addEventListener("change", renderRooms);
@@ -202,73 +278,179 @@ function initBookingPage() {
   var summary = document.getElementById("error-summary");
   var errorList = document.getElementById("error-list");
   var confirmation = document.getElementById("confirmation");
-  var attempted = false; // γίνεται true μετά την πρώτη προσπάθεια υποβολής
+  var attempted = false;
+  var availabilityCache = {}; // "roomId|dateStr" -> { "09:00": { free, remaining }, ... }
 
-  // Γέμισμα της επιλογής αίθουσας
-  roomEl.innerHTML = '<option value="">Επιλέξτε αίθουσα</option>' +
-    ROOMS.map(function (r) {
-      return '<option value="' + r.id + '">' + r.name + " (" + r.floor + ", έως " + r.capacity + " άτομα)</option>";
-    }).join("");
+  var serverErrorEl = document.getElementById("server-error");
+  if (!serverErrorEl) {
+    serverErrorEl = document.createElement("p");
+    serverErrorEl.id = "server-error";
+    serverErrorEl.setAttribute("role", "alert");
+    serverErrorEl.setAttribute("tabindex", "-1");
+    serverErrorEl.hidden = true;
+    serverErrorEl.style.cssText = "color:#8a0000;background:#ffe5e5;border:1px solid #c00;padding:0.75rem 1rem;border-radius:6px;margin-top:1rem;";
+    form.insertAdjacentElement("afterend", serverErrorEl);
+  }
 
-  dateEl.min = todayString();
+  function showServerError(msg) {
+    if (!msg) {
+      serverErrorEl.textContent = "";
+      serverErrorEl.hidden = true;
+      return;
+    }
+    serverErrorEl.textContent = "Σφάλμα: " + msg;
+    serverErrorEl.hidden = false;
+    serverErrorEl.focus();
+  }
 
-  // Ξαναχτίζει τη λίστα ωρών: οι κατειλημμένες ή περασμένες ώρες γράφουν
-  // την κατάστασή τους με κείμενο και απενεργοποιούνται.
-  function updateTimeOptions() {
-    var current = timeEl.value;
-    var room = getRoomById(roomEl.value);
-    var dateOk = DATE_PATTERN.test(dateEl.value) && dateEl.value >= todayString();
-
-    var html = '<option value="">Επιλέξτε ώρα</option>';
-    HOURS.forEach(function (h, i) {
-      var status = dateOk ? slotStatus(room, dateEl.value, i) : "";
-      var label = h;
-      var disabled = "";
-      if (status === "busy") { label = h + " (κατειλημμένη)"; disabled = " disabled"; }
-      if (status === "past") { label = h + " (έχει περάσει)"; disabled = " disabled"; }
-      html += '<option value="' + h + '"' + disabled + ">" + label + "</option>";
-    });
-    timeEl.innerHTML = html;
-
-    // Κρατάμε την προηγούμενη επιλογή μόνο αν είναι ακόμα διαθέσιμη
-    timeEl.value = "";
-    for (var k = 0; k < timeEl.options.length; k++) {
-      if (timeEl.options[k].value === current && !timeEl.options[k].disabled) {
-        timeEl.value = current;
-      }
+  function populateRoomsSelect(selectedId) {
+    roomEl.innerHTML = '<option value="">Επιλέξτε αίθουσα</option>' +
+      ROOMS.map(function (r) {
+        return '<option value="' + r.id + '">' + r.name + " (" + r.floor + ", έως " + r.capacity + " άτομα)</option>";
+      }).join("");
+    if (selectedId && getRoomById(selectedId)) {
+      roomEl.value = selectedId;
     }
   }
 
-  updateTimeOptions();
+  populateRoomsSelect("");
+  dateEl.min = todayString();
 
-  // Προσυμπλήρωση από τα στοιχεία του συνδέσμου της σελίδας 1
-  var params = new URLSearchParams(window.location.search);
-  var qRoom = params.get("room");
-  var qDate = params.get("date");
-  var qTime = params.get("time");
-  if (qRoom && getRoomById(qRoom)) { roomEl.value = qRoom; }
-  if (qDate && DATE_PATTERN.test(qDate) && qDate >= todayString()) { dateEl.value = qDate; }
-  updateTimeOptions();
-  if (qTime && HOURS.indexOf(qTime) !== -1) {
-    for (var k = 0; k < timeEl.options.length; k++) {
-      if (timeEl.options[k].value === qTime && !timeEl.options[k].disabled) {
-        timeEl.value = qTime;
-      }
+  function getSelectedSlotInfo() {
+    var room = getRoomById(roomEl.value);
+    if (!room || demoMode || !DATE_PATTERN.test(dateEl.value) || !timeEl.value) {
+      return null;
     }
+    var cached = availabilityCache[room.id + "|" + dateEl.value];
+    return cached ? (cached[timeEl.value] || null) : null;
   }
 
   function updatePeopleHint() {
     var room = getRoomById(roomEl.value);
+    var slotInfo = getSelectedSlotInfo();
     if (room) {
-      peopleEl.max = room.capacity;
-      peopleHint.textContent = "Από 1 έως " + room.capacity + " άτομα για την " + room.name + ".";
+      var maxSeats = (slotInfo && typeof slotInfo.remaining === "number" && slotInfo.remaining > 0)
+        ? slotInfo.remaining
+        : room.capacity;
+      peopleEl.max = maxSeats;
+      if (slotInfo && typeof slotInfo.remaining === "number" && slotInfo.remaining < room.capacity) {
+        peopleHint.textContent = "Από 1 έως " + maxSeats + " διαθέσιμες θέσεις (από " + room.capacity + ") για την " + room.name + ".";
+      } else {
+        peopleHint.textContent = "Από 1 έως " + room.capacity + " άτομα για την " + room.name + ".";
+      }
     } else {
       peopleEl.max = 10;
       peopleHint.textContent = "Από 1 έως 10 άτομα, ανάλογα με την αίθουσα.";
     }
   }
 
-  // Κάθε έλεγχος επιστρέφει μήνυμα σφάλματος ή κενό κείμενο αν το πεδίο είναι σωστό
+  function renderTimeDropdown(slotsByTime) {
+    var current = timeEl.value;
+    var room = getRoomById(roomEl.value);
+    var dateOk = DATE_PATTERN.test(dateEl.value) && dateEl.value >= todayString();
+
+    var html = '<option value="">Επιλέξτε ώρα</option>';
+    HOURS.forEach(function (h, i) {
+      var info = slotsByTime ? slotsByTime[h] : null;
+      var status = dateOk ? slotStatus(room, dateEl.value, i, info) : "";
+      var label = h;
+      var disabled = "";
+      if (status === "busy") {
+        label = h + " (γεμάτη)";
+        disabled = " disabled";
+      } else if (status === "past") {
+        label = h + " (έχει περάσει)";
+        disabled = " disabled";
+      } else if (info && room && typeof info.remaining === "number" && info.remaining < room.capacity) {
+        label = h + " (" + info.remaining + "/" + room.capacity + " διαθέσιμες θέσεις)";
+      }
+      html += '<option value="' + h + '"' + disabled + ">" + label + "</option>";
+    });
+    timeEl.innerHTML = html;
+
+    timeEl.value = "";
+    for (var k = 0; k < timeEl.options.length; k++) {
+      if (timeEl.options[k].value === current && !timeEl.options[k].disabled) {
+        timeEl.value = current;
+      }
+    }
+    updatePeopleHint();
+  }
+
+  function updateTimeOptions(preselectTime) {
+    var room = getRoomById(roomEl.value);
+    var dateOk = DATE_PATTERN.test(dateEl.value) && dateEl.value >= todayString();
+
+    if (!dateOk) {
+      renderTimeDropdown(null);
+      if (preselectTime) { selectTimeIfAvailable(preselectTime); }
+      return;
+    }
+
+    var requests = HOURS.map(function (h) {
+      var url = "/api/rooms?date=" + encodeURIComponent(dateEl.value) + "&time=" + encodeURIComponent(h);
+      return fetch(url).then(function (res) {
+        if (!res.ok) { throw new Error("HTTP " + res.status); }
+        return res.json();
+      });
+    });
+
+    Promise.all(requests)
+      .then(function (hourlyResults) {
+        setDemoNotice(false);
+        var currentSelected = roomEl.value;
+        ROOMS = hourlyResults[0].map(function (r) {
+          var copy = Object.assign({}, r);
+          delete copy.free;
+          delete copy.remaining;
+          return copy;
+        });
+        populateRoomsSelect(currentSelected);
+
+        var slotsByTime = null;
+        if (room) {
+          slotsByTime = {};
+          HOURS.forEach(function (h, idx) {
+            var match = hourlyResults[idx].find(function (item) { return item.id === room.id; });
+            var rem = (match && typeof match.remaining === "number")
+              ? match.remaining
+              : (match && match.free ? room.capacity : 0);
+            slotsByTime[h] = {
+              free: match ? Boolean(match.free) : true,
+              remaining: rem
+            };
+          });
+          availabilityCache[room.id + "|" + dateEl.value] = slotsByTime;
+        }
+        renderTimeDropdown(slotsByTime);
+        if (preselectTime) { selectTimeIfAvailable(preselectTime); }
+      })
+      .catch(function () {
+        setDemoNotice(true);
+        renderTimeDropdown(null);
+        if (preselectTime) { selectTimeIfAvailable(preselectTime); }
+      });
+  }
+
+  function selectTimeIfAvailable(targetTime) {
+    if (targetTime && HOURS.indexOf(targetTime) !== -1) {
+      for (var k = 0; k < timeEl.options.length; k++) {
+        if (timeEl.options[k].value === targetTime && !timeEl.options[k].disabled) {
+          timeEl.value = targetTime;
+        }
+      }
+      updatePeopleHint();
+    }
+  }
+
+  var params = new URLSearchParams(window.location.search);
+  var qRoom = params.get("room");
+  var qDate = params.get("date");
+  var qTime = params.get("time");
+  if (qRoom && getRoomById(qRoom)) { roomEl.value = qRoom; }
+  if (qDate && DATE_PATTERN.test(qDate) && qDate >= todayString()) { dateEl.value = qDate; }
+  updateTimeOptions(qTime);
+
   var FIELDS = [
     { id: "b-room", err: "e-room", check: function () {
       return roomEl.value ? "" : "Επιλέξτε αίθουσα.";
@@ -284,9 +466,11 @@ function initBookingPage() {
       if (!t) { return "Επιλέξτε ώρα έναρξης."; }
       if (DATE_PATTERN.test(dateEl.value)) {
         var room = getRoomById(roomEl.value);
-        var status = slotStatus(room, dateEl.value, HOURS.indexOf(t));
+        var cached = room ? availabilityCache[room.id + "|" + dateEl.value] : null;
+        var slotInfo = (!demoMode && cached) ? cached[t] : null;
+        var status = slotStatus(room, dateEl.value, HOURS.indexOf(t), slotInfo);
         if (status === "past") { return "Η ώρα " + t + " έχει ήδη περάσει. Επιλέξτε μεταγενέστερη ώρα."; }
-        if (status === "busy") { return "Η ώρα " + t + " είναι κατειλημμένη στην " + room.name + ". Επιλέξτε άλλη ώρα."; }
+        if (status === "busy") { return "Η ώρα " + t + " έχει γεμίσει στην " + room.name + ". Επιλέξτε άλλη ώρα."; }
       }
       return "";
     } },
@@ -299,8 +483,15 @@ function initBookingPage() {
       var n = Number(v);
       if (!Number.isInteger(n) || n < 1) { return "Ο αριθμός ατόμων πρέπει να είναι ακέραιος αριθμός τουλάχιστον 1."; }
       var room = getRoomById(roomEl.value);
+      var slotInfo = getSelectedSlotInfo();
       var max = room ? room.capacity : 10;
+      if (slotInfo && typeof slotInfo.remaining === "number" && slotInfo.remaining > 0) {
+        max = slotInfo.remaining;
+      }
       if (n > max) {
+        if (room && slotInfo && slotInfo.remaining < room.capacity) {
+          return "Απομένουν μόνο " + max + " διαθέσιμες θέσεις στην " + room.name + " για αυτή την ώρα.";
+        }
         return room ? "Η " + room.name + " χωράει έως " + max + " άτομα. Μειώστε τον αριθμό ή επιλέξτε άλλη αίθουσα."
                     : "Ο μέγιστος αριθμός ατόμων είναι 10.";
       }
@@ -361,7 +552,7 @@ function initBookingPage() {
     return errors.length === 0;
   }
 
-  function showConfirmation() {
+  function showConfirmation(bookingCode) {
     var room = getRoomById(roomEl.value);
     var details = [
       ["Αίθουσα", room.name + " (" + room.floor + ")"],
@@ -378,13 +569,14 @@ function initBookingPage() {
       var dt = document.createElement("dt");
       var dd = document.createElement("dd");
       dt.textContent = row[0];
-      dd.textContent = row[1]; // textContent: τα στοιχεία του χρήστη δεν γίνονται HTML
+      dd.textContent = row[1];
       dl.appendChild(dt);
       dl.appendChild(dd);
     });
     document.getElementById("c-code").textContent =
-      "ΒΚ-" + String(Math.floor(100000 + Math.random() * 900000));
+      bookingCode || ("ΒΚ-" + String(Math.floor(100000 + Math.random() * 900000)));
 
+    showServerError("");
     form.hidden = true;
     summary.hidden = true;
     confirmation.hidden = false;
@@ -392,18 +584,54 @@ function initBookingPage() {
   }
 
   form.addEventListener("submit", function (e) {
-    e.preventDefault(); // Δεν στέλνεται τίποτα πουθενά
+    e.preventDefault();
     attempted = true;
-    if (runValidation(true)) { showConfirmation(); }
+    showServerError("");
+    if (!runValidation(true)) { return; }
+
+    var payload = {
+      room: roomEl.value,
+      date: dateEl.value,
+      time: timeEl.value,
+      people: Number(peopleEl.value),
+      name: nameEl.value.trim(),
+      email: emailEl.value.trim()
+    };
+
+    fetch("/api/bookings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    })
+      .then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (data) {
+          return { status: res.status, data: data };
+        });
+      })
+      .then(function (result) {
+        setDemoNotice(false);
+        if (result.status === 201) {
+          showConfirmation(result.data.code);
+        } else if (result.status === 400 || result.status === 409) {
+          showServerError(result.data.error || "Δεν ήταν δυνατή η καταχώρηση της κράτησης.");
+          if (result.status === 409) {
+            updateTimeOptions("");
+          }
+        } else {
+          showServerError(result.data.error || "Παρουσιάστηκε απρόσμενο σφάλμα στον server.");
+        }
+      })
+      .catch(function () {
+        setDemoNotice(true);
+        showConfirmation("");
+      });
   });
 
-  // Η λίστα ωρών ενημερώνεται όταν αλλάζει η αίθουσα ή η ημερομηνία.
-  // Οι ακροατές μπαίνουν πριν από τον ακροατή της φόρμας, ώστε ο έλεγχος να βλέπει τη νέα λίστα.
-  roomEl.addEventListener("change", function () { updatePeopleHint(); updateTimeOptions(); });
-  dateEl.addEventListener("input", updateTimeOptions);
-  dateEl.addEventListener("change", updateTimeOptions);
+  roomEl.addEventListener("change", function () { updatePeopleHint(); updateTimeOptions(""); });
+  dateEl.addEventListener("input", function () { updateTimeOptions(""); });
+  dateEl.addEventListener("change", function () { updateTimeOptions(""); });
+  timeEl.addEventListener("change", updatePeopleHint);
 
-  // Μετά την πρώτη αποτυχημένη υποβολή, τα σφάλματα ενημερώνονται καθώς διορθώνετε τα πεδία
   form.addEventListener("change", function () {
     if (attempted) { runValidation(false); }
   });
@@ -414,12 +642,13 @@ function initBookingPage() {
   document.getElementById("new-booking").addEventListener("click", function () {
     form.reset();
     attempted = false;
+    showServerError("");
     FIELDS.forEach(function (f) {
       document.getElementById(f.err).hidden = true;
       document.getElementById(f.id).setAttribute("aria-invalid", "false");
     });
     updatePeopleHint();
-    updateTimeOptions();
+    updateTimeOptions("");
     confirmation.hidden = true;
     form.hidden = false;
     roomEl.focus();
